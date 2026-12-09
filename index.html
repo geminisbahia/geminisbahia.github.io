@@ -2,48 +2,127 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Géminis</title>
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-maskable-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Géminis">
 <script>
-// Abierta como aplicación instalada: va directo al sistema, en la misma ventana.
-var SISTEMA = "https://script.google.com/macros/s/AKfycbzBlephutDAbGlkvLlNCHr2_6Gf5RehsZDL_EE6LBGO_tGrhQIKOniBlQ4SYk92UOz5KQ/exec/recepcion";
-if (matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches || navigator.standalone) location.replace(SISTEMA);
+// App de Lucas (Perfil Lucas). Desde el 09/12/2026 muestra el sistema adentro de su propia ventana, igual que la app de
+// recepción: sin el cartel de Google y sin arrancar de cero al minimizarla. Perfil Lucas se vincula una sola vez con la
+// cuenta de Google y queda guardado. Opcional: huella para abrirla (huella.js).
+var SISTEMA = "https://script.google.com/macros/s/AKfycbzBlephutDAbGlkvLlNCHr2_6Gf5RehsZDL_EE6LBGO_tGrhQIKOniBlQ4SYk92UOz5KQ/exec?pantalla=recepcion";
+var COMO_APP = matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches || matchMedia("(display-mode: minimal-ui)").matches || navigator.standalone === true;
 </script>
+<script src="huella.js"></script>
 <style>
-html,body{margin:0;min-height:100%;background:#f4f2fb;color:#2a2a35;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box}
-.card{width:min(380px,100%);background:#fff;border-radius:18px;padding:32px 24px;text-align:center;box-shadow:0 10px 40px rgba(53,0,114,.08)}
+html,body{margin:0;height:100%;overflow:hidden;background:#fff;overscroll-behavior:none;color:#2a2a35;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#sistema{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#fff}
+.capa{position:fixed;inset:0;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:#fff;z-index:2;transition:opacity .35s;overflow:auto}
+.capa.fuera{opacity:0;pointer-events:none}
+.card{width:min(380px,100%);text-align:center;display:grid;justify-items:center;gap:6px}
 .card img{width:96px;height:96px;border-radius:50%}
-h1{font-size:26px;margin:14px 0 4px}
-p{margin:6px 0;color:#666}
-.btn{display:block;width:100%;box-sizing:border-box;margin-top:16px;padding:14px;border-radius:12px;border:0;font:600 16px system-ui,sans-serif;text-decoration:none;cursor:pointer}
-.pri{background:#3b0a7a;color:#fff}
-.sec{background:#efeaf9;color:#3b0a7a}
-#ayuda{font-size:14px}
+h1{font-size:26px;margin:10px 0 0}
+p{margin:4px 0;color:#666}
+.msg{color:#b3261e;min-height:1.4em}
+.gira{width:34px;height:34px;margin-top:18px;border:3px solid #e9e3f5;border-top-color:#350072;border-radius:50%;animation:gira .9s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.btn{display:block;width:100%;box-sizing:border-box;margin-top:12px;padding:14px;border-radius:12px;border:0;font:600 16px system-ui,sans-serif;cursor:pointer}
+.btn:disabled{opacity:.6}
+.pri{background:#350072;color:#fff}
+.sec{background:#efeaf9;color:#350072}
+.link{background:none;border:0;color:#350072;text-decoration:underline;font:14px system-ui,sans-serif;margin-top:14px;cursor:pointer}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<main>
-<div class="card">
-<img src="icono-192.png" alt="Géminis">
-<h1>Géminis</h1>
-<p>Agenda, clientes y caja</p>
-<button type="button" class="btn pri" id="instalar" hidden>Instalar la aplicación</button>
-<p id="ayuda">Para instalarla: menú ⋮ de Chrome → <b>Agregar a la pantalla principal</b> → <b>Instalar</b>.</p>
-<a class="btn sec" id="abrir" href="#">Abrir el sistema</a>
+<iframe id="sistema" title="Géminis" allow="clipboard-write; fullscreen" hidden></iframe>
+
+<!-- Abierta como app: mandala y circulito mientras carga el sistema -->
+<div class="capa" id="espera" hidden>
+  <div class="card">
+    <img src="icono-192.png" alt="Géminis">
+    <div class="gira" id="gira"></div>
+    <p id="sinRed" hidden>Sin conexión a internet.<br>Entra sola cuando vuelva la conexión.</p>
+  </div>
 </div>
-</main>
+
+<!-- Abierta en Chrome (todavía no instalada) -->
+<div class="capa" id="instalar" hidden>
+  <div class="card">
+    <img src="icono-192.png" alt="Géminis">
+    <h1>Géminis</h1>
+    <p>Agenda, clientes y caja</p>
+    <button type="button" class="btn pri" id="btnInstalar" hidden>Instalar la aplicación</button>
+    <p id="ayuda">Para instalarla: menú <b>⋮</b> de Chrome → <b>Instalar aplicación</b> (o "Agregar a la pantalla principal") → <b>Instalar</b>.<br>En la computadora: menú <b>⋮</b> → Transmitir, guardar y compartir → <b>Instalar página como app</b>.</p>
+    <button type="button" class="btn sec" id="btnEntrar">Entrar sin instalar</button>
+    <button type="button" class="link" id="btnHuella" hidden></button>
+    <p class="msg" id="msgHuella" role="status"></p>
+  </div>
+</div>
+
 <script>
-document.getElementById("abrir").href = SISTEMA;
-var aviso = null, b = document.getElementById("instalar");
-addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); aviso = e; b.hidden = false; });
-b.addEventListener("click", function () { if (!aviso) return; aviso.prompt(); aviso.userChoice.finally(function () { aviso = null; b.hidden = true; }); });
-addEventListener("appinstalled", function () { b.hidden = true; document.getElementById("ayuda").textContent = "Listo: abrila desde el ícono de Géminis en tu pantalla de inicio."; });
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+(function () {
+  var marco = document.getElementById("sistema"), espera = document.getElementById("espera"), cargado = false, abierto = false;
+
+  function abrir() {
+    if (abierto) return; abierto = true;
+    document.getElementById("instalar").hidden = true;
+    espera.hidden = false;
+    if (!navigator.onLine) {
+      document.getElementById("gira").hidden = true;
+      document.getElementById("sinRed").hidden = false;
+      addEventListener("online", function () { location.reload(); }, { once: true });
+      return;
+    }
+    marco.hidden = false;
+    marco.addEventListener("load", function () {
+      if (cargado) return; cargado = true;
+      setTimeout(function () { espera.classList.add("fuera"); setTimeout(function () { espera.hidden = true; }, 400); }, 500);
+    });
+    marco.src = SISTEMA;
+    setTimeout(function () { if (!cargado) { cargado = true; espera.classList.add("fuera"); } }, 25000);
+  }
+
+  // Antes de mostrar el sistema: huella si está activada; la primera vez en la app, se ofrece activarla
+  async function arrancar() {
+    if (!window.HUELLA) { abrir(); return; }
+    if (HUELLA.activa()) { HUELLA.bloquear(abrir); return; }
+    if (COMO_APP && !HUELLA.rechazada() && await HUELLA.disponible()) { HUELLA.ofrecer(abrir); return; }
+    abrir();
+  }
+
+  if (COMO_APP) { arrancar(); }
+  else {
+    document.getElementById("instalar").hidden = false;
+    var aviso = null, b = document.getElementById("btnInstalar");
+    addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); aviso = e; b.hidden = false; });
+    b.addEventListener("click", function () { if (!aviso) return; aviso.prompt(); aviso.userChoice.finally(function () { aviso = null; b.hidden = true; }); });
+    addEventListener("appinstalled", function () { b.hidden = true; document.getElementById("ayuda").textContent = "Listo: cerrá Chrome y abrila desde el ícono de Géminis."; });
+    document.getElementById("btnEntrar").addEventListener("click", arrancar);
+
+    // Activar o quitar la huella en este equipo
+    var bh = document.getElementById("btnHuella"), mh = document.getElementById("msgHuella");
+    if (window.HUELLA) {
+    function pintarHuella() { bh.textContent = HUELLA.activa() ? "Quitar la huella de este equipo" : "Activar la huella en este equipo"; }
+    HUELLA.disponible().then(function (si) { if (si || HUELLA.activa()) { bh.hidden = false; pintarHuella(); } });
+    bh.addEventListener("click", async function () {
+      mh.textContent = ""; bh.disabled = true;
+      try {
+        if (HUELLA.activa()) { await HUELLA.verificar(); HUELLA.quitar(); mh.textContent = "Listo: la app ya no pide la huella en este equipo."; }
+        else { await HUELLA.activar(); mh.textContent = "Listo: la app va a pedir la huella al abrirla."; }
+      } catch (e) { mh.textContent = "No se pudo. Probá de nuevo."; }
+      bh.disabled = false; pintarHuella();
+    });
+    }
+  }
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+})();
 </script>
 </body>
 </html>
