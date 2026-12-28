@@ -18,6 +18,11 @@
 // adentro de geminisbahia.github.io.
 var SISTEMA = "https://script.google.com/macros/s/AKfycbzBlephutDAbGlkvLlNCHr2_6Gf5RehsZDL_EE6LBGO_tGrhQIKOniBlQ4SYk92UOz5KQ/exec?pantalla=recepcion";
 var COMO_APP = matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches || matchMedia("(display-mode: minimal-ui)").matches || navigator.standalone === true;
+// En la computadora del local, Chrome cruzó el ícono "Calculadora Géminis" con esta página (las dos apps comparten
+// el identificador del manifest). En Windows el sistema se usa desde "Nuevo Flow", así que esta página abierta
+// como app en Windows es siempre ese ícono: va a la calculadora. Los celulares siguen igual.
+var ES_CALCULADORA = COMO_APP && /Windows NT/.test(navigator.userAgent);
+if (ES_CALCULADORA) location.replace(SISTEMA.replace("pantalla=recepcion", "pantalla=calculadora"));
 </script>
 <script src="../huella.js"></script>
 <script src="../vigia.js"></script>
@@ -66,6 +71,7 @@ p{margin:4px 0;color:#666}
 
 <script>
 (function () {
+  if (ES_CALCULADORA) return;
   var marco = document.getElementById("sistema"), espera = document.getElementById("espera"), abierto = false;
 
   function abrir() {
